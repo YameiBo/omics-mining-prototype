@@ -1877,6 +1877,15 @@ DRIVE = r"""
       toast: lastToast()
     };
 
+    /* v73：行内删除（用刚补登的 S076，删完回到 75 例） */
+    R.sampDel = { before: window.__sampState().n };
+    q('[data-samp-del="S076"]').click(); await sleep(280);
+    R.sampDel.ask = { open: !q('#modal').hidden, title: txt(q('#modalT')),
+                      ok: !!q('#modal [data-samp-del-ok]') };
+    q('#modal [data-samp-del-ok]').click(); await sleep(380);
+    R.sampDel.after = { n: window.__sampState().n, gone: !q('[data-samp-pick="S076"]'),
+                        toast: lastToast() };
+
     /* 新增元素的文字对比度：状态值是 soft 底压深字，不能拿色号直接铺白底 */
     R.siInk = (function () {
       function toRgb(c) { var m = String(c).match(/[0-9.]+/g); return m ? m.slice(0, 3).map(Number) : [255, 255, 255]; }
@@ -5832,7 +5841,7 @@ try:
          and min(_cv['g'], _cv['t'], _cv['p']) == _cv['all']
          and _cv['n'] >= _cv['g'], _cv)
     _sl = d['sampList']
-    need('列表每页 15 行 · 9 列（含勾选列）', _sl['rows'] == 15 and _sl['cols'] == 9, _sl)
+    need('列表每页 15 行 · 10 列（含勾选列与操作列）', _sl['rows'] == 15 and _sl['cols'] == 10, _sl)
     need('列表首行是 S001（按 ID 排）',    _sl['first'] == 'S001', _sl['first'])
     _sel = d['sampSel']
     need('列表支持勾选与一键全选（全选 / 半选 / 取消）',
@@ -5978,6 +5987,11 @@ try:
     need('样本信息状态值对比度 ≥4.5',
          d['siInkMin'] >= 4.5 and len(d['siInk']) > 0,
          {'min': d['siInkMin'], 'items': d['siInk']})
+    _sdl = d['sampDel']
+    need('样本列表行内删除：二次确认后移除并回到 75 例',
+         _sdl['before'] == 76 and _sdl['ask']['open'] and _sdl['ask']['title'] == '删除样本'
+         and _sdl['ask']['ok'] and _sdl['after']['n'] == 75 and _sdl['after']['gone']
+         and '已删除' in (_sdl['after']['toast'] or ''), _sdl)
     need('探针收尾回位到 S037（32/33 截的是它）',
          d['sampRestore']['cur'] == 'S037', d['sampRestore'])
 

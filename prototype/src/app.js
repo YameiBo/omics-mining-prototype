@@ -3572,6 +3572,20 @@ function showModal(t, b, f) {
 document.addEventListener('click', function (e) {
   var t;
 
+  /* v73：样本行内删除。必须排在「点行选中」之前 —— 复选框/删除按钮都在 <tr data-samp-pick> 里，
+     后置分支会被行选中先 return 掉。 */
+  if ((t = e.target.closest('[data-samp-del]'))) {
+    e.stopPropagation();
+    askDeleteSamp(t.getAttribute('data-samp-del'));
+    return;
+  }
+  if ((t = e.target.closest('[data-samp-del-ok]'))) {
+    var sid = t.getAttribute('data-samp-del-ok');
+    $('#modal').hidden = true;
+    deleteSamp(sid);
+    return;
+  }
+
   /* 通用：页面内滚动定位 */
   if ((t = e.target.closest('[data-scroll]'))) {
     var a0 = document.querySelector('[data-anchor="' + t.getAttribute('data-scroll') + '"]');
@@ -5711,6 +5725,28 @@ function downloadReport(id) {
   a.href = url; a.download = r.n + '.pdf';
   document.body.appendChild(a); a.click(); a.remove();
   toast('已开始下载「' + r.n + '」', 'ok');
+}
+
+function askDeleteSamp(id) {
+  var a = sampById(id); if (!a) return;
+  showModal('删除样本',
+    '<p>确定删除样本「<strong>' + esc(id) + '</strong>」吗？删除后该样本的档案记录将不再出现在列表中。</p>',
+    '<button type="button" class="btn" data-close="modal">取消</button>'
+    + '<button type="button" class="btn btn--primary" data-samp-del-ok="' + esc(id) + '">确认删除</button>');
+}
+
+function deleteSamp(id) {
+  if (!sampById(id)) return;
+  delete SAMP_ARCHIVE[id];
+  delete SAMP_SEL[id];
+  var rest = sampIds();
+  if (SAMP_CUR === id) {
+    SAMP_CUR = rest[0] || '';
+    if (SAMP_CUR) sampPick(SAMP_CUR, true);
+  }
+  renderSampList();
+  fillSampFilters();
+  toast('样本 ' + id + ' 已删除', 'ok');
 }
 
 function askDeleteReport(id) {
@@ -9781,8 +9817,11 @@ function renderSampList() {
       + '<td>' + qcTag(m.qc || {}) + '</td>'
       + '<td class="nw">' + omTags(a) + '</td>'
       + '<td class="nw">' + csTag(m.consent || {}) + '</td>'
+      + '<td class="wid"><button type="button" class="btn btn--sm btn--quiet"'
+      + ' style="color:var(--color-danger)" data-samp-del="' + esc(id) + '">'
+      + ico('trash-can') + '删除</button></td>'
       + '</tr>';
-  }).join('') || '<tr><td colspan="9" class="tempty">没有符合当前筛选条件的样本</td></tr>';
+  }).join('') || '<tr><td colspan="10" class="tempty">没有符合当前筛选条件的样本</td></tr>';
 
   /* 表头三态：全选 / 半选 / 未选 —— 半选只能用 DOM 的 indeterminate 表达 */
   var selAll = $('#sampSelAll');
